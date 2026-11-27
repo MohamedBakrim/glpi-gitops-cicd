@@ -1,0 +1,54 @@
+# =============================================================================
+# ArgoCD Application — GLPI 12
+# =============================================================================
+# Two sources, on purpose:
+#
+#   1. the Helm chart repo  → renders the manifests
+#   2. this GitOps repo     → supplies values-prod.yaml ($values)
+#
+# That split is what makes CI simple: Jenkins commits a digest to THIS repo and
+# never has to touch the chart. ArgoCD sees the new commit, re-renders, syncs.
+#
+# Apply once:
+#   kubectl apply -f argocd/application.yaml
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: glpi
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  sources:
+    - repoURL: https://github.com/MohamedBakrim/glpi-chart-cicd.git
+      targetRevision: main
+      path: .
+      helm:
+        valueFiles:
+          - values.yaml
+          - $values/values-prod.yaml
+
+    - repoURL: https://github.com/MohamedBakrim/glpi-gitops-cicd.git
+      targetRevision: main
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: glpi
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

@@ -1,0 +1,68 @@
+# =============================================================================
+# Production values for the GLPI 12 chart (MohamedBakrim/glpi-chart-cicd)
+# =============================================================================
+# This file is the deploy switchboard. Jenkins' `ci/bump.sh` rewrites ONLY the
+# four image keys below — every other line is safe to edit by hand.
+#
+# The tags are digest-pinned on purpose:
+#
+#   tag: "<glpi-version>@sha256:<manifest-digest>"
+#
+# A tag can be moved; a digest cannot. So the cluster runs exactly the bytes CI
+# tested, and the only way to change what runs is a new commit here — which is
+# also how you roll back (git revert).
+# =============================================================================
+
+replicaCount: 1
+
+image:
+  # php-fpm image built by the pipeline (Dockerfile target: php-fpm)
+  repository: mdbak/glpi-php-fpm
+  tag: "12.0.0@sha256:2de6ad6765e95ba9803ada0cf07b5ae8db4c216ea7096ac0210c6e8e17ecaf41"
+  pullPolicy: IfNotPresent
+
+nginx:
+  image:
+    # nginx image built by the pipeline (Dockerfile target: nginx)
+    repository: mdbak/glpi-nginx
+    tag: "12.0.0@sha256:70bbe29cab722074986afec9c2854bfb1f212c8ed00b46f291163332c53ec871"
+    pullPolicy: IfNotPresent
+
+# -----------------------------------------------------------------------------
+# Public URL
+# -----------------------------------------------------------------------------
+# Used for absolute links in exports/notifications. No trailing slash.
+glpi:
+  urlBase: "https://glpi.medbak.xyz"
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: selfsigned
+  hosts:
+    - host: glpi.medbak.xyz
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: glpi-tls
+      hosts:
+        - glpi.medbak.xyz
+
+# -----------------------------------------------------------------------------
+# Database / cache credentials
+# -----------------------------------------------------------------------------
+# Secrets are never stored in git. This Secret must exist in the namespace
+# BEFORE ArgoCD syncs, with keys: mariadb-user-password, mariadb-root-password,
+# mariadb-replication-password, valkey-password.
+mariadb:
+  auth:
+    existingSecret: my-test-app-auth
+    database: mydb
+    username: myuser
+
+valkey:
+  auth:
+    enabled: true
+    existingSecret: my-test-app-auth
