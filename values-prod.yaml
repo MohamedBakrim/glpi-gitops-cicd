@@ -17,13 +17,13 @@ replicaCount: 1
 image:
   # php-fpm image built by the pipeline (Dockerfile target: php-fpm)
   repository: mdbak/glpi-php-fpm
-  tag: "12.0.2@sha256:d8302a0e5fd8e9e21995082ab0e6a1fb8205c4d7099f73d517fef92f3639fa9b"
+  tag: "12.0.2@sha256:24c08553095f0860cf61fdc44777f13dfae546eabb4cd0cd5eda5698bb487643"
   pullPolicy: IfNotPresent
 nginx:
   image:
     # nginx image built by the pipeline (Dockerfile target: nginx)
     repository: mdbak/glpi-nginx
-    tag: "12.0.2@sha256:11fc39ac44fe8c8fd1a74462cf19fd9e5a56b3a3bec96cc8f95b45d173061485"
+    tag: "12.0.2@sha256:32e384519c5cda9c383da197636ca87dae10980798a52cbfb207b63d883a3722"
     pullPolicy: IfNotPresent
 # -----------------------------------------------------------------------------
 # Public URL
